@@ -19,18 +19,19 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--fundo); color: var(--tinta); font: 13px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
 #topo { position: sticky; top: 0; z-index: 2; background: var(--papel); border-bottom: 2px solid var(--tinta); }
-.l1 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 16px 6px; }
-h1 { margin: 0; font-size: 15px; }
-#versao { font: inherit; font-size: 12px; color: var(--suave); background: var(--papel); border: 1px solid var(--grade); border-radius: 0; padding: 1px 4px; }
+/* Topo compacto: título, seletor de versão estreito e "Abas ocultas" na mesma linha (a lista aberta mostra o rótulo inteiro) */
+.l1 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 4px 16px 2px; }
+h1 { margin: 0; font-size: 15px; white-space: nowrap; }
+#versao { width: 116px; font: inherit; font-size: 12px; color: var(--suave); background: var(--papel); border: 1px solid var(--grade); border-radius: 0; padding: 0 2px; }
 /* Seções: cada uma tem o seu conjunto de abas, como páginas separadas; a faixa só aparece com mais de uma seção */
-#secoes { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 0 16px 8px; }
+#secoes { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 0 16px 4px; }
 #secoes[hidden] { display: none; }
 body.so-detalhe #abas, body.so-detalhe #secoes, body.so-detalhe #ocultas-cx, body.so-detalhe #acoes, body.so-detalhe #dresponder { display: none; }
-.secao { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 2px 0 3px; cursor: pointer; }
+.secao { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--suave); background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 1px 0 2px; cursor: pointer; }
 .secao:hover { color: var(--tinta); }
 .secao.ativa { color: var(--tinta); border-bottom-color: var(--tinta); }
 .l2 { display: flex; padding: 0 16px; }
-.aba { font: inherit; color: var(--tinta); border: 1.5px solid var(--tinta); border-bottom: 0; border-radius: 0; margin-right: -1.5px; padding: 4px 16px; background: var(--fundo); cursor: pointer; user-select: none; }
+.aba { font: inherit; color: var(--tinta); border: 1.5px solid var(--tinta); border-bottom: 0; border-radius: 0; margin-right: -1.5px; padding: 3px 14px; background: var(--fundo); cursor: pointer; user-select: none; }
 .aba:hover { background: var(--papel); }
 .aba.ativa { background: var(--tinta); color: var(--papel); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
@@ -257,16 +258,41 @@ html:has(body.na-pagina), body.na-pagina { background: var(--papel); }
 #nota { padding: 10px 16px 0; font-size: 13.5px; max-width: 1400px; }
 #quadro { padding: 10px 16px 24px; overflow-x: auto; }
 #quadro svg { display: block; width: 100%; min-width: 1400px; height: auto; background: var(--papel); border: 1.5px solid var(--tinta); }
+/* aba de página local: um HTML do workspace inteiro, com rolagem própria (tipo "pagina") */
+.pagina-local .pl-cab { font-size: 12.5px; color: var(--suave); margin: 0 0 6px; }
+.pagina-local iframe { display: block; width: 100%; height: calc(100vh - 175px); min-height: 560px; border: 1.5px solid var(--tinta); background: var(--papel); }
+/* aba "folha": uma folha estática levada no próprio desenho, vista como num leitor de PDF (zoom e arrastar, nada mais).
+   Os controles ficam no topo da tela; o minimapa, no canto inferior direito da folha. */
+#folha-ctl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+#folha-ctl[hidden] { display: none; }
+#folha-ctl button { font: inherit; min-width: 26px; color: var(--tinta); background: var(--papel); border: 1.5px solid var(--tinta); border-radius: 0; padding: 0 8px; cursor: pointer; }
+#folha-ctl button:hover { background: var(--tinta); color: var(--papel); }
+#fzoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.folha-dica { margin-left: 8px; color: var(--suave); }
+body.com-folha #nota { display: none; }
+body.com-folha #quadro { padding: 8px 12px 12px; }
+.folha { position: relative; }
+.folha-palco { overflow: auto; min-height: 360px; border: 1.5px solid var(--tinta); background: var(--fundo); }
+.folha-tam { position: relative; transform-origin: 0 0; }
+/* durante o gesto de zoom a folha só é esticada (sem redesenhar); ao parar, ela é desenhada de novo na escala nova */
+.folha-tam.gesto, .folha-tam.gesto iframe { will-change: transform; }
+.folha-tam iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--fundo); pointer-events: none; }
+.folha-capa { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.folha-capa.arrastando { cursor: grabbing; }
+.folha-mini { position: absolute; right: 22px; bottom: 22px; width: 220px; background: var(--fundo); border: 1.5px solid var(--tinta); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); cursor: pointer; user-select: none; touch-action: none; }
+.folha-mini img { display: block; width: 100%; height: 100%; }
+.fm-vista { position: absolute; border: 2px solid var(--vermelho); background: rgba(192, 57, 43, .10); pointer-events: none; }
+.fm-zoom { position: absolute; right: -1.5px; bottom: 100%; background: var(--tinta); color: var(--papel); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 1px 8px; }
 /* Aba de mensagens (página com "tipo": "mensagens"): o texto e as imagens de cada mensagem, na ordem do envio, com um
    botão de copiar em cada parte. É aba oculta: só quem organiza o desenho a recebe. */
 .msgs { max-width: 920px; margin: 0 auto; background: var(--papel); border: 1.5px solid var(--tinta); padding: 20px 28px 28px; }
 .msgs h2 { font-size: 18px; margin: 0 0 2px; }
 /* uma aba por grupo: a página mostra um grupo de cada vez, em vez de todos numa rolagem só */
 .msg-abas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1.5px solid var(--tinta); }
-.msg-aba { font: inherit; font-size: 13.5px; color: var(--tinta); background: var(--fundo); border: 1.5px solid var(--tinta); border-radius: 0; padding: 4px 14px; cursor: pointer; }
+.msg-aba { font: inherit; font-size: 13.5px; line-height: 1.3; text-align: left; color: var(--tinta); background: var(--fundo); border: 1.5px solid var(--tinta); border-radius: 0; padding: 4px 12px 5px; cursor: pointer; }
 .msg-aba:hover { background: var(--papel); }
 .msg-aba.ativa { background: var(--tinta); color: var(--papel); font-weight: 600; }
-.msg-aba small { font-size: 11.5px; font-weight: 400; opacity: .75; margin-left: 6px; }
+.msg-aba small { display: block; font-size: 11.5px; font-weight: 400; opacity: .75; } /* a contagem embaixo do nome: seis grupos cabem numa linha */
 .msgs .msg-sub { font-size: 12.5px; color: var(--suave); margin: 0 0 6px; }
 .msgs details.msg-lista { font-size: 13px; margin: 4px 0; }
 .msgs details.msg-lista > summary { cursor: pointer; color: var(--suave); }
@@ -275,6 +301,9 @@ html:has(body.na-pagina), body.na-pagina { background: var(--papel); }
 .msg { border-top: 2px solid var(--tinta); margin-top: 16px; padding-top: 10px; }
 .msg h3 { font-size: 14px; margin: 0 0 8px; }
 .msg h3 b { display: inline-block; min-width: 30px; }
+/* etapa da conversa (26/11/2026): "Primeiro contato", depois cada follow-up; o que já foi enviado fica como registro */
+.msg-etapa { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta); background: var(--fundo); margin: 22px 0 0; padding: 6px 10px; border-left: 4px solid var(--tinta); }
+.msg h3 .msg-quando { font-size: 12px; font-weight: 400; color: var(--suave); margin-left: 8px; }
 .msg-parte { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 12px; align-items: start; margin: 8px 0; }
 .msg-parte .acao { justify-self: end; white-space: nowrap; }
 .msg-t { margin: 0; white-space: pre-wrap; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--fundo); padding: 10px 14px; }
@@ -371,6 +400,7 @@ code { font: 12px Consolas, monospace; }
   <div class="l1">
     <h1 id="titulo">Desenho</h1>
     <select id="versao" title="Versões deste desenho; a mais nova abre primeiro"></select>
+    <span id="folha-ctl" hidden><button type="button" data-z="-" title="Afastar" aria-label="Afastar">−</button><span id="fzoom"></span><button type="button" data-z="+" title="Aproximar" aria-label="Aproximar">+</button><button type="button" data-z="ajustar">Ajustar à largura</button><span class="folha-dica">Ctrl + roda do mouse aproxima e afasta · arraste para mover</span></span>
     <span id="quem" hidden></span>
     <button id="acessos" class="acao" title="Quem tem link para este desenho e até quando vale" hidden>Acessos</button>
     <button id="conversas" class="acao" hidden>Conversas</button>
@@ -879,6 +909,164 @@ async function buscarLinks() {
   } catch { msgLinks = false; }
   if (doc?.paginas[pag]?.tipo === 'mensagens') desenhar();
 }
+// Aba de página local (24/11/2026, pedido do Eduardo: a página das contas do Microsoft 365 dentro do desenho central,
+// inteira, com filtros e busca, sem resumo): um HTML do workspace, servido pelo painel em /arquivo/… e isolado dele.
+// Na página publicada o arquivo não existe: fica só o nome, e os dados dele não saem da máquina.
+function paginaLocalHtml(p) {
+  if (PUB) return `<div class="msg-leg">Página só na versão local: <code>${esc(p.arquivo)}</code></div>`;
+  // "ancora" (opcional) abre a página numa parte dela, como #plano
+  const src = `/arquivo/${p.arquivo.split('/').map(encodeURIComponent).join('/')}${p.ancora ? `#${encodeURIComponent(p.ancora)}` : ''}`;
+  return `<div class="pagina-local"><div class="pl-cab">${esc(p.sobre || p.arquivo)} · <a href="${esc(src)}" target="_blank" rel="noopener">abrir em tela cheia</a></div>`
+    + `<iframe src="${esc(src)}" title="${esc(p.nome)}" sandbox="allow-scripts allow-popups"></iframe></div>`;
+}
+
+// Aba "folha" (02/12/2026, pedido do Eduardo: o mapa de acessos publicado igual ao PDF, "zoom, sem detalhamento, sem
+// interatividade"): um HTML estático, sem script, que viaja dentro do próprio desenho ({ tipo: 'folha', html, largura,
+// altura, miniatura }). Ele entra num iframe com sandbox (sem script, sem formulário, sem navegação) e fica atrás de
+// uma capa que recebe o mouse: começa ajustado à largura, Ctrl + roda do mouse aproxima no ponto do cursor, arrastar move.
+// O sandbox não dá permissão nenhuma além de "allow-same-origin" (ver folhaHtml). Os controles ficam no topo da tela (#folha-ctl); no canto inferior direito, um minimapa mostra a folha inteira, o trecho
+// que está na tela e o zoom, e um clique nele leva a vista para aquele ponto.
+// Desempenho (medido em 02/12/2026: quase todo o custo era redesenhar a folha a cada passo da roda): durante o gesto de
+// zoom a folha já desenhada só é esticada; ela é desenhada de novo, nítida, uma vez, quando a roda para.
+function folhaHtml(p) {
+  const W = Number(p.largura) || 1000, H = Number(p.altura) || 1000;
+  const img = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.miniatura || '') ? `<img src="${p.miniatura}" alt="">` : '';
+  // sandbox "allow-same-origin" sem "allow-scripts": nada roda dentro (nem script, nem formulário, nem navegação), e a folha
+  // fica no mesmo processo da página. Com o sandbox vazio ela ia para um processo à parte, que redesenhava a folha inteira a
+  // cada passo do zoom (medido em 02/12/2026: cerca de 1,1 s de desenho em 10 passos da roda, contra 0,2 s assim).
+  return `<div class="folha"><div class="folha-palco"><div class="folha-tam"><iframe sandbox="allow-same-origin" tabindex="-1" title="${esc(p.nome)}"></iframe>`
+    + `<div class="folha-capa"></div></div></div>`
+    + `<div class="folha-mini" style="aspect-ratio: ${W} / ${H}" title="Clique ou arraste para levar a vista a outro ponto da folha">${img}`
+    + `<div class="fm-vista"></div><div class="fm-zoom"></div></div></div>`;
+}
+let folhaAtual = null, folhaCaber = null;
+function ligarFolha(p) {
+  const palco = $('.folha-palco'), tam = $('.folha-tam'), fr = $('.folha-tam iframe'), capa = $('.folha-capa');
+  const mini = $('.folha-mini'), vista = $('.fm-vista'), rotulo = $('.fm-zoom');
+  const W = Number(p.largura) || 1000, H = Number(p.altura) || 1000;
+  fr.style.width = `${W}px`;
+  fr.style.height = `${H}px`;
+  fr.srcdoc = String(p.html || '');
+  const caber = () => { palco.style.height = `${Math.max(360, innerHeight - palco.getBoundingClientRect().top - 14)}px`; };
+  const larguraToda = () => (palco.clientWidth - 1) / W;
+  const limitar = (v) => Math.min(3, Math.max(Math.min(larguraToda(), 0.15), v));
+  // s: a escala em que a folha está desenhada. gesto: o zoom em andamento ({ ux, uy } = ponto da folha sob o cursor,
+  // { cx, cy } = onde o cursor está no palco, t = escala pedida até agora); só a transformação muda até ele acabar.
+  let s = 1, gesto = null, fimGesto = 0, quadro = 0;
+  const mostrarZoom = (v) => { const t = `${Math.round(v * 100)}%`; $('#fzoom').textContent = t; rotulo.textContent = t; };
+  const desenharMini = () => {
+    const cw = palco.clientWidth, ch = palco.clientHeight;
+    const r = gesto ? { x: gesto.ux - gesto.cx / gesto.t, y: gesto.uy - gesto.cy / gesto.t, w: cw / gesto.t, h: ch / gesto.t }
+      : { x: palco.scrollLeft / s, y: palco.scrollTop / s, w: cw / s, h: ch / s };
+    const k = mini.clientWidth / W;
+    const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y), x1 = Math.min(W, r.x + r.w), y1 = Math.min(H, r.y + r.h);
+    vista.style.left = `${x0 * k}px`;
+    vista.style.top = `${y0 * k}px`;
+    vista.style.width = `${Math.max(4, (x1 - x0) * k)}px`;
+    vista.style.height = `${Math.max(4, (y1 - y0) * k)}px`;
+  };
+  // tudo o que mexe na tela passa por aqui, no máximo uma vez por quadro
+  const pedirQuadro = () => {
+    if (quadro) return;
+    quadro = requestAnimationFrame(() => {
+      quadro = 0;
+      if (gesto) {
+        tam.style.transformOrigin = `${gesto.ux * s}px ${gesto.uy * s}px`;
+        tam.style.transform = `scale(${gesto.t / s})`;
+        mostrarZoom(gesto.t);
+      }
+      desenharMini();
+    });
+  };
+  // desenha a folha na escala v, com o ponto (ux, uy) da folha no ponto (cx, cy) do palco
+  const fixar = (v, ux, uy, cx, cy) => {
+    s = limitar(v);
+    tam.style.transform = '';
+    tam.classList.remove('gesto');
+    fr.style.transform = `scale(${s})`;
+    tam.style.width = `${W * s}px`;
+    tam.style.height = `${H * s}px`;
+    palco.scrollLeft = ux * s - cx;
+    palco.scrollTop = uy * s - cy;
+    mostrarZoom(s);
+    desenharMini();
+  };
+  const zoomNoCentro = (v) => {
+    const cx = palco.clientWidth / 2, cy = palco.clientHeight / 2;
+    fixar(v, (palco.scrollLeft + cx) / s, (palco.scrollTop + cy) / s, cx, cy);
+  };
+  const encerrarGesto = () => {
+    if (!gesto) return;
+    const g = gesto;
+    gesto = null;
+    if (quadro) { cancelAnimationFrame(quadro); quadro = 0; }
+    fixar(g.t, g.ux, g.uy, g.cx, g.cy);
+  };
+  const ajustar = () => { if (gesto) { clearTimeout(fimGesto); gesto = null; } fixar(larguraToda(), 0, 0, 0, 0); };
+  folhaAtual = {
+    mais: () => { encerrarGesto(); zoomNoCentro(s * 1.25); },
+    menos: () => { encerrarGesto(); zoomNoCentro(s / 1.25); },
+    ajustar,
+  };
+  caber();
+  ajustar();
+  palco.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    if (!gesto) {
+      const r = palco.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+      gesto = { cx, cy, ux: (palco.scrollLeft + cx) / s, uy: (palco.scrollTop + cy) / s, t: s };
+      tam.classList.add('gesto');
+    }
+    gesto.t = limitar(gesto.t * Math.exp(-e.deltaY * 0.0015));
+    pedirQuadro();
+    clearTimeout(fimGesto);
+    fimGesto = setTimeout(encerrarGesto, 200);
+  }, { passive: false });
+  palco.addEventListener('scroll', pedirQuadro, { passive: true });
+  // arrastar a folha: a rolagem acompanha o mouse, uma vez por quadro
+  let arrasto = null, alvo = null;
+  const rolar = () => { if (alvo) { palco.scrollLeft = alvo.l; palco.scrollTop = alvo.t; alvo = null; } };
+  capa.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    encerrarGesto();
+    arrasto = { x: e.clientX, y: e.clientY, l: palco.scrollLeft, t: palco.scrollTop };
+    capa.setPointerCapture(e.pointerId);
+    capa.classList.add('arrastando');
+  });
+  capa.addEventListener('pointermove', (e) => {
+    if (!arrasto) return;
+    if (!alvo) requestAnimationFrame(rolar);
+    alvo = { l: arrasto.l - (e.clientX - arrasto.x), t: arrasto.t - (e.clientY - arrasto.y) };
+  });
+  const soltar = () => { arrasto = null; capa.classList.remove('arrastando'); };
+  capa.addEventListener('pointerup', soltar);
+  capa.addEventListener('pointercancel', soltar);
+  // minimapa: clicar ou arrastar centraliza a vista no ponto apontado
+  let noMini = false;
+  const irPara = (e) => {
+    const r = mini.getBoundingClientRect();
+    const ux = Math.min(W, Math.max(0, (e.clientX - r.left) / r.width * W)), uy = Math.min(H, Math.max(0, (e.clientY - r.top) / r.height * H));
+    palco.scrollLeft = ux * s - palco.clientWidth / 2;
+    palco.scrollTop = uy * s - palco.clientHeight / 2;
+  };
+  mini.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; encerrarGesto(); noMini = true; mini.setPointerCapture(e.pointerId); irPara(e); });
+  mini.addEventListener('pointermove', (e) => { if (noMini) irPara(e); });
+  mini.addEventListener('pointerup', () => { noMini = false; });
+  mini.addEventListener('pointercancel', () => { noMini = false; });
+  // um só ouvinte de janela, o da folha aberta agora
+  removeEventListener('resize', folhaCaber);
+  folhaCaber = () => { caber(); desenharMini(); };
+  addEventListener('resize', folhaCaber);
+}
+$('#folha-ctl').addEventListener('click', (e) => {
+  const z = e.target.closest('button')?.dataset.z;
+  if (!folhaAtual || !z) return;
+  if (z === '+') folhaAtual.mais();
+  else if (z === '-') folhaAtual.menos();
+  else if (z === 'ajustar') folhaAtual.ajustar();
+});
+
 function mensagensHtml(p) {
   if (!PUB && msgLinks === undefined) buscarLinks();
   msgTextos = [];
@@ -921,12 +1109,23 @@ function mensagensHtml(p) {
     + '</span></div>').join('')}</div></details>` : '');
   const grupos = p.grupos || [];
   msgGrupo = Math.min(Math.max(0, msgGrupo), Math.max(0, grupos.length - 1));
+  // contagem embaixo do nome do grupo: enviadas (m.enviada) e rascunhos, separadas
+  const contagem = (g) => {
+    const env = g.mensagens.filter((m) => m.enviada).length, ras = g.mensagens.length - env;
+    const n = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
+    return [env ? n(env, 'enviada', 'enviadas') : '', ras ? n(ras, env ? 'rascunho' : 'mensagem', env ? 'rascunhos' : 'mensagens') : ''].filter(Boolean).join(' · ') || 'nenhuma mensagem';
+  };
   const abas = grupos.length > 1 ? `<div class="msg-abas" role="tablist" aria-label="Grupos">${grupos.map((g, i) => `<button type="button" class="msg-aba${i === msgGrupo ? ' ativa' : ''}" role="tab" aria-selected="${i === msgGrupo}" data-grupo="${i}" title="${esc(g.titulo)}">`
-    + `${esc(g.aba || `Grupo ${i + 1}`)}<small>${g.mensagens.length} ${g.mensagens.length === 1 ? 'mensagem' : 'mensagens'}</small></button>`).join('')}</div>` : '';
+    + `${esc(g.aba || `Grupo ${i + 1}`)}<small>${esc(contagem(g))}</small></button>`).join('')}</div>` : '';
+  // m.etapa (26/11/2026): um título antes da primeira mensagem de cada etapa ("Primeiro contato", depois os follow-ups);
+  // m.enviada: quando foi enviada, ao lado do título; m.editada: o Teams marca a mensagem como editada depois do envio
+  const mensagem = (m, k, todas) => (m.etapa && m.etapa !== todas[k - 1]?.etapa ? `<h3 class="msg-etapa">${esc(m.etapa)}</h3>` : '')
+    + `<section class="msg"><h3><b>${esc(m.n)}</b> ${esc(m.titulo)}${m.enviada ? `<span class="msg-quando">enviada em ${esc(m.enviada)}${m.editada ? ', editada depois' : ''}</span>` : ''}</h3>${m.partes.map(parte).join('')}${contas(m.detalhes)}</section>`;
   const grupo = (g) => `<h2>${esc(g.titulo)}</h2>`
     + (g.nome ? `<p class="msg-sub">Nome do grupo: <code>${esc(g.nome)}</code></p>` : '')
+    + lista('Sobre o envio', g.notas)
     + lista('Antes de enviar', g.antes)
-    + g.mensagens.map((m) => `<section class="msg"><h3><b>${esc(m.n)}</b> ${esc(m.titulo)}</h3>${m.partes.map(parte).join('')}${contas(m.detalhes)}</section>`).join('')
+    + g.mensagens.map(mensagem).join('')
     // a fila fecha o grupo e já vem aberta: é o que ainda não entrou em nenhuma mensagem
     + (g.fila?.length ? `<section class="msg">${lista('Na fila deste grupo', g.fila, true)}</section>` : '');
   return `<div class="msgs">${abas}${grupos[msgGrupo] ? grupo(grupos[msgGrupo]) : ''}</div>`;
@@ -962,12 +1161,24 @@ function desenhar() {
   caixas = {};
   registro = {};
   // num desenho de detalhe, quem chega pelo link de uma mensagem não conhece a página: uma linha diz como ver o detalhe
-  $('#nota').innerHTML = p.nota ? html(p.nota) : doc.meta?.detalhe ? 'Passe o mouse sobre uma caixa ou uma linha para ver a descrição. O botão "Ver detalhes" abre o que foi lido sobre o item.' : '';
+  $('#nota').innerHTML = p.nota ? html(p.nota) : doc.meta?.detalhe && p.tipo !== 'folha' ? 'Passe o mouse sobre uma caixa ou uma linha para ver a descrição. O botão "Ver detalhes" abre o que foi lido sobre o item.' : '';
   const quadro = $('#quadro');
   quadro.innerHTML = '';
+  // os controles de zoom do topo só valem para uma aba "folha"
+  const ehFolha = p.tipo === 'folha';
+  $('#folha-ctl').hidden = !ehFolha;
+  document.body.classList.toggle('com-folha', ehFolha);
+  if (!ehFolha) folhaAtual = null;
   if (p.tipo === 'mensagens') {
     if (aberto) fecharLateral();
     quadro.innerHTML = mensagensHtml(p);
+  } else if (p.tipo === 'pagina') {
+    if (aberto) fecharLateral();
+    quadro.innerHTML = paginaLocalHtml(p);
+  } else if (p.tipo === 'folha') {
+    if (aberto) fecharLateral();
+    quadro.innerHTML = folhaHtml(p);
+    ligarFolha(p);
   } else desenharItens(p, quadro);
   // cada botão guarda o número da página dele: com abas ocultas, a posição na fileira deixa de ser o número
   document.querySelectorAll('.aba').forEach((a) => { const sim = Number(a.dataset.aba) === pag; a.classList.toggle('ativa', sim); a.setAttribute('aria-selected', String(sim)); });
@@ -1825,7 +2036,10 @@ $('#abas').addEventListener('click', (e) => {
   desenhar();
 });
 
-$('#versao').addEventListener('change', (e) => abrir(e.target.value).catch(falhar));
+$('#versao').addEventListener('change', (e) => {
+  e.target.title = e.target.selectedOptions[0]?.textContent || '';
+  abrir(e.target.value).catch(falhar);
+});
 
 // Os detalhes abrem pelo botão "Ver detalhes" do cartão de cada item, não pelo clique na caixa (Eduardo, 06/11)
 
@@ -2075,6 +2289,7 @@ async function iniciarPublicado(hash) {
     const { versoes } = await pedir(`/api/desenho/${encodeURIComponent(NOME)}`);
     if (!versoes.length) throw new Error('Este desenho ainda não tem versão.');
     $('#versao').innerHTML = versoes.map((v) => `<option value="${esc(v.arquivo)}">${esc(v.rotulo || v.arquivo)}</option>`).join('');
+    $('#versao').title = versoes[0].rotulo || versoes[0].arquivo;
     await abrir(versoes[0].arquivo);
   } catch (erro) { falhar(erro); }
 })();
