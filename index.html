@@ -1018,7 +1018,8 @@ function ligarFolha(p) {
       gesto = { cx, cy, ux: (palco.scrollLeft + cx) / s, uy: (palco.scrollTop + cy) / s, t: s };
       tam.classList.add('gesto');
     }
-    gesto.t = limitar(gesto.t * Math.exp(-e.deltaY * 0.0015));
+    // 0,0025: cada passo da roda (deltaY 100) muda o zoom em ~22% (era 0,0015, ~14%: lento demais)
+    gesto.t = limitar(gesto.t * Math.exp(-e.deltaY * 0.0025));
     pedirQuadro();
     clearTimeout(fimGesto);
     fimGesto = setTimeout(encerrarGesto, 200);
