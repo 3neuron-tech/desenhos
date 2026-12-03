@@ -265,6 +265,15 @@ html:has(body.na-pagina), body.na-pagina { background: var(--papel); }
    Os controles ficam no topo da tela; o minimapa, no canto inferior direito da folha. */
 #folha-ctl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
 #folha-ctl[hidden] { display: none; }
+/* Versões dentro do desenho (03/12/2026): páginas com "versao" ("V1", "V2") viram um seletor na ponta direita do topo,
+   que é fixo na tela; uma versão por página, a última abre primeiro */
+#versoes-fixas { display: flex; margin-left: 12px; }
+#quem[hidden] ~ #versoes-fixas { margin-left: auto; }
+#versoes-fixas[hidden] { display: none; }
+#versoes-fixas button { font: inherit; font-size: 12.5px; font-weight: 700; min-width: 38px; color: var(--tinta); background: var(--papel); border: 1.5px solid var(--tinta); border-radius: 0; padding: 1px 10px; cursor: pointer; }
+#versoes-fixas button + button { border-left: 0; }
+#versoes-fixas button:hover { background: var(--fundo, #f3f3f0); }
+#versoes-fixas button.ativa { background: var(--tinta); color: var(--papel); }
 #folha-ctl button { font: inherit; min-width: 26px; color: var(--tinta); background: var(--papel); border: 1.5px solid var(--tinta); border-radius: 0; padding: 0 8px; cursor: pointer; }
 #folha-ctl button:hover { background: var(--tinta); color: var(--papel); }
 #fzoom { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -408,6 +417,7 @@ code { font: 12px Consolas, monospace; }
       <button type="button" id="ocultas" class="acao" aria-haspopup="true" aria-expanded="false" aria-controls="ocultas-menu" title="Abas que só quem organiza o desenho vê">Abas ocultas</button>
       <div id="ocultas-menu" hidden></div>
     </span>
+    <span id="versoes-fixas" role="group" aria-label="Versões deste desenho" hidden></span>
   </div>
   <div id="secoes" role="tablist" aria-label="Seções do desenho" hidden></div>
   <div class="l2" id="abas" role="tablist"></div>
@@ -498,7 +508,7 @@ const COR = {
 const tinta = (c) => (COR[c] || COR.neutro)[0];
 const tinte = (c) => (COR[c] || COR.neutro)[1];
 const colorido = (c) => c && c !== 'neutro';
-const TEXTO = '#151515', SUAVE = '#5f5f5a';
+const TEXTO = '#151515', SUAVE = '#5f5f5a', CINZA_SEM_CHAVE = '#9a9a94';
 
 const PUB = window.DESENHO_PUBLICADO || null;
 // Os comentários ficam na dica de cada item. A lista de conversas e os comentários no painel lateral estão ocultos por ora (04/11).
@@ -727,7 +737,8 @@ function lista(g, it) {
     const mg = el('g', { 'data-dica': m.dica || m.t }, lg);
     el('rect', { class: 'base', x: x + 1, y, width: it.w - 2, height: 20, fill: m.estado === 'novo' ? tinte('verde') : 'transparent' }, mg);
     marcar(mg, m.id || m.t, m.t, m.dica, m.detalhes, 'esq', m.links);
-    const corM = m.estado === 'removido' ? tinta('vermelho') : m.estado === 'novo' ? tinta('verde') : TEXTO;
+    // "semChave" (03/12/2026): conta ativa sem chave exportada, em cinza; riscada em vermelho = apagada ou desativada
+    const corM = m.estado === 'removido' ? tinta('vermelho') : m.estado === 'novo' ? tinta('verde') : m.estado === 'semChave' ? CINZA_SEM_CHAVE : TEXTO;
     icone(mg, m.icone || 'pessoa', x + 9, y + 3, 14, corM);
     let xd = x + it.w - 9;
     if (linksDe(m.links).length) { SETA(mg, xd, y + 15); xd -= 17; }
@@ -1183,6 +1194,7 @@ function desenhar() {
   } else desenharItens(p, quadro);
   // cada botão guarda o número da página dele: com abas ocultas, a posição na fileira deixa de ser o número
   document.querySelectorAll('.aba').forEach((a) => { const sim = Number(a.dataset.aba) === pag; a.classList.toggle('ativa', sim); a.setAttribute('aria-selected', String(sim)); });
+  document.querySelectorAll('#versoes-fixas button').forEach((b) => { const sim = Number(b.dataset.aba) === pag; b.classList.toggle('ativa', sim); b.setAttribute('aria-pressed', String(sim)); });
   // a fileira mostra só as abas da seção da página aberta; uma aba oculta conta como da primeira seção
   const sec = secaoDe(p);
   document.querySelectorAll('#abas .aba').forEach((a) => { a.hidden = a.dataset.secao !== sec; });
@@ -1970,8 +1982,23 @@ function montar() {
   pag = Math.min(pag, doc.paginas.length - 1);
   // sem pedido no endereço (#aba=N), o desenho abre na primeira aba que todos veem
   if (doc.paginas[pag].oculta && !abaPedida) pag = Math.max(0, doc.paginas.findIndex((p) => !p.oculta));
+  // Versões dentro do desenho: cada página com "versao" vira um botão no canto direito do topo; sem pedido no endereço,
+  // abre a última. Com elas, a lista de arquivos do painel local sai, para não haver dois controles de versão.
+  const versoes = doc.paginas.map((p, i) => [p, i]).filter(([p]) => p.versao && !p.oculta);
+  $('#versoes-fixas').hidden = !versoes.length;
+  $('#versoes-fixas').innerHTML = versoes.map(([p, i]) => `<button type="button" data-aba="${i}">${esc(p.versao)}</button>`).join('');
+  $('#versao').hidden = PUB || versoes.length > 0;
+  if (versoes.length && !abaPedida) pag = versoes[versoes.length - 1][1];
   desenhar();
 }
+$('#versoes-fixas').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-aba]');
+  if (!b || Number(b.dataset.aba) === pag) return;
+  pag = Number(b.dataset.aba);
+  // num desenho de detalhe o endereço guarda o nome do detalhe, não o número da aba
+  if (!document.body.classList.contains('so-detalhe')) history.replaceState(null, '', `#aba=${pag + 1}`);
+  desenhar();
+});
 
 function fecharOcultas() {
   $('#ocultas-menu').hidden = true;
