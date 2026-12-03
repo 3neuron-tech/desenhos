@@ -285,9 +285,7 @@ body.com-folha #quadro { padding: 8px 12px 12px; }
 .folha-tam { position: relative; transform-origin: 0 0; }
 /* durante o gesto de zoom a folha só é esticada (sem redesenhar); ao parar, ela é desenhada de novo na escala nova */
 .folha-tam.gesto, .folha-tam.gesto iframe { will-change: transform; }
-.folha-tam iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--fundo); pointer-events: none; }
-.folha-capa { position: absolute; inset: 0; cursor: grab; touch-action: none; }
-.folha-capa.arrastando { cursor: grabbing; }
+.folha-tam iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--fundo); }
 .folha-mini { position: absolute; right: 22px; bottom: 22px; width: 220px; background: var(--fundo); border: 1.5px solid var(--tinta); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); cursor: pointer; user-select: none; touch-action: none; }
 .folha-mini img { display: block; width: 100%; height: 100%; }
 .fm-vista { position: absolute; border: 2px solid var(--vermelho); background: rgba(192, 57, 43, .10); pointer-events: none; }
@@ -409,7 +407,7 @@ code { font: 12px Consolas, monospace; }
   <div class="l1">
     <h1 id="titulo">Desenho</h1>
     <select id="versao" title="Versões deste desenho; a mais nova abre primeiro"></select>
-    <span id="folha-ctl" hidden><button type="button" data-z="-" title="Afastar" aria-label="Afastar">−</button><span id="fzoom"></span><button type="button" data-z="+" title="Aproximar" aria-label="Aproximar">+</button><button type="button" data-z="ajustar">Ajustar à largura</button><span class="folha-dica">Ctrl + roda do mouse aproxima e afasta · arraste para mover</span></span>
+    <span id="folha-ctl" hidden><button type="button" data-z="-" title="Afastar" aria-label="Afastar">−</button><span id="fzoom"></span><button type="button" data-z="+" title="Aproximar" aria-label="Aproximar">+</button><button type="button" data-z="ajustar">Ajustar à largura</button><span class="folha-dica">Ctrl + roda: zoom · arraste: move · clique no nome: seleciona · Shift + arraste: seleciona texto</span></span>
     <span id="quem" hidden></span>
     <button id="acessos" class="acao" title="Quem tem link para este desenho e até quando vale" hidden>Acessos</button>
     <button id="conversas" class="acao" hidden>Conversas</button>
@@ -933,8 +931,14 @@ function paginaLocalHtml(p) {
 
 // Aba "folha" (02/12/2026, pedido do Eduardo: o mapa de acessos publicado igual ao PDF, "zoom, sem detalhamento, sem
 // interatividade"): um HTML estático, sem script, que viaja dentro do próprio desenho ({ tipo: 'folha', html, largura,
-// altura, miniatura }). Ele entra num iframe com sandbox (sem script, sem formulário, sem navegação) e fica atrás de
-// uma capa que recebe o mouse: começa ajustado à largura, Ctrl + roda do mouse aproxima no ponto do cursor, arrastar move.
+// altura, miniatura }). Ele entra num iframe com sandbox (sem script, sem formulário, sem navegação): começa ajustado à
+// largura, Ctrl + roda do mouse aproxima no ponto do cursor, arrastar move. O texto da folha pode ser copiado (03/12/2026,
+// pedido do Eduardo: "não dá pra selecionar texto e não dá pra copiar o nome das contas"): os ouvintes ficam no documento
+// da folha. Arrastar move sempre, também sobre o texto (na 1ª tentativa o arrasto sobre uma letra selecionava, e com a
+// folha afastada isso acontecia o tempo todo: "fica acontecendo de tentar arrastar e acabar selecionando texto"). Um
+// clique sem arrastar seleciona o elemento inteiro que pede isso (user-select: all: os nomes de conta) e põe o foco na
+// folha, para o Ctrl + C; duplo e triplo clique e Shift + arrastar ficam com o navegador. Até 03/12/2026 uma capa
+// transparente cobria a folha e recebia todo o mouse.
 // O sandbox não dá permissão nenhuma além de "allow-same-origin" (ver folhaHtml). Os controles ficam no topo da tela (#folha-ctl); no canto inferior direito, um minimapa mostra a folha inteira, o trecho
 // que está na tela e o zoom, e um clique nele leva a vista para aquele ponto.
 // Desempenho (medido em 02/12/2026: quase todo o custo era redesenhar a folha a cada passo da roda): durante o gesto de
@@ -946,18 +950,21 @@ function folhaHtml(p) {
   // fica no mesmo processo da página. Com o sandbox vazio ela ia para um processo à parte, que redesenhava a folha inteira a
   // cada passo do zoom (medido em 02/12/2026: cerca de 1,1 s de desenho em 10 passos da roda, contra 0,2 s assim).
   return `<div class="folha"><div class="folha-palco"><div class="folha-tam"><iframe sandbox="allow-same-origin" tabindex="-1" title="${esc(p.nome)}"></iframe>`
-    + `<div class="folha-capa"></div></div></div>`
+    + `</div></div>`
     + `<div class="folha-mini" style="aspect-ratio: ${W} / ${H}" title="Clique ou arraste para levar a vista a outro ponto da folha">${img}`
     + `<div class="fm-vista"></div><div class="fm-zoom"></div></div></div>`;
 }
 let folhaAtual = null, folhaCaber = null;
 function ligarFolha(p) {
-  const palco = $('.folha-palco'), tam = $('.folha-tam'), fr = $('.folha-tam iframe'), capa = $('.folha-capa');
+  const palco = $('.folha-palco'), tam = $('.folha-tam'), fr = $('.folha-tam iframe');
   const mini = $('.folha-mini'), vista = $('.fm-vista'), rotulo = $('.fm-zoom');
   const W = Number(p.largura) || 1000, H = Number(p.altura) || 1000;
   fr.style.width = `${W}px`;
   fr.style.height = `${H}px`;
-  fr.srcdoc = String(p.html || '');
+  // a mão de arrastar vale para a folha toda desde o primeiro desenho (trocar o cursor da raiz depois recalcula o estilo
+  // da folha inteira: ~70 ms medidos em 03/12/2026, por isso o cursor nunca muda por script)
+  const fonte = String(p.html || ''), comHead = fonte.includes('</head>');
+  fr.srcdoc = comHead ? fonte.replace('</head>', '<style>html{cursor:grab}</style></head>') : fonte;
   const caber = () => { palco.style.height = `${Math.max(360, innerHeight - palco.getBoundingClientRect().top - 14)}px`; };
   const larguraToda = () => (palco.clientWidth - 1) / W;
   const limitar = (v) => Math.min(3, Math.max(Math.min(larguraToda(), 0.15), v));
@@ -1021,11 +1028,11 @@ function ligarFolha(p) {
   };
   caber();
   ajustar();
-  palco.addEventListener('wheel', (e) => {
+  // Ctrl + roda: (cx, cy) é o ponto do cursor no palco
+  const rodar = (e, cx, cy) => {
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     if (!gesto) {
-      const r = palco.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
       gesto = { cx, cy, ux: (palco.scrollLeft + cx) / s, uy: (palco.scrollTop + cy) / s, t: s };
       tam.classList.add('gesto');
     }
@@ -1034,26 +1041,84 @@ function ligarFolha(p) {
     pedirQuadro();
     clearTimeout(fimGesto);
     fimGesto = setTimeout(encerrarGesto, 200);
-  }, { passive: false });
+  };
+  palco.addEventListener('wheel', (e) => { const r = palco.getBoundingClientRect(); rodar(e, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   palco.addEventListener('scroll', pedirQuadro, { passive: true });
+  // Os eventos de dentro da folha vêm em coordenadas da folha (sem zoom); noPalco os leva para o palco. O retângulo do
+  // iframe já inclui a escala desenhada e a do gesto em andamento, e é lido na hora: a conta vale com a folha rolando.
+  const noPalco = (e) => {
+    const r = fr.getBoundingClientRect(), p = palco.getBoundingClientRect(), k = r.width / W;
+    return { x: r.left + e.clientX * k - p.left, y: r.top + e.clientY * k - p.top };
+  };
   // arrastar a folha: a rolagem acompanha o mouse, uma vez por quadro
   let arrasto = null, alvo = null;
   const rolar = () => { if (alvo) { palco.scrollLeft = alvo.l; palco.scrollTop = alvo.t; alvo = null; } };
-  capa.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    encerrarGesto();
-    arrasto = { x: e.clientX, y: e.clientY, l: palco.scrollLeft, t: palco.scrollTop };
-    capa.setPointerCapture(e.pointerId);
-    capa.classList.add('arrastando');
-  });
-  capa.addEventListener('pointermove', (e) => {
-    if (!arrasto) return;
-    if (!alvo) requestAnimationFrame(rolar);
-    alvo = { l: arrasto.l - (e.clientX - arrasto.x), t: arrasto.t - (e.clientY - arrasto.y) };
-  });
-  const soltar = () => { arrasto = null; capa.classList.remove('arrastando'); };
-  capa.addEventListener('pointerup', soltar);
-  capa.addEventListener('pointercancel', soltar);
+  const ligarDoc = () => {
+    const doc = fr.contentDocument, raiz = doc?.documentElement;
+    if (!raiz) return;
+    // a mão de arrastar vem da regra do srcdoc; sem <head> na folha, vai na raiz
+    if (!comHead) raiz.style.cursor = 'grab';
+    // o elemento que o clique seleciona inteiro: subindo a partir do alvo, o mais de fora com user-select: all (no Chrome
+    // os filhos herdam o "all", e o <b> do nome sozinho deixaria o domínio de fora)
+    const inteiro = (el) => {
+      let achado = null;
+      for (; el && el !== raiz; el = el.parentElement) {
+        if (doc.defaultView.getComputedStyle(el).userSelect === 'all') achado = el;
+        else if (achado) break;
+      }
+      return achado;
+    };
+    // nomeSelecionado: a seleção atual veio de um clique num nome (o Shift + arrastar seguinte começa do zero, em vez de
+    // estender a partir do nome; Shift + clique depois de Shift + clique estende, como em qualquer página)
+    let nomeSelecionado = false;
+    // Só o botão esquerdo do mouse, sem Shift, arrasta (no toque, a própria rolagem do palco move a folha, e um toque
+    // longo seleciona; com Shift, o arrasto seleciona texto, pelo navegador).
+    raiz.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.shiftKey) {
+        if (nomeSelecionado) doc.getSelection()?.removeAllRanges();
+        nomeSelecionado = false;
+        return;
+      }
+      encerrarGesto();
+      const p = noPalco(e);
+      arrasto = { id: e.pointerId, x: p.x, y: p.y, l: palco.scrollLeft, t: palco.scrollTop, mexeu: false, el: e.target };
+      raiz.setPointerCapture(e.pointerId);
+    });
+    // o botão que arrasta não começa uma seleção; o 2º e o 3º de um duplo ou triplo clique ficam com o navegador
+    doc.addEventListener('mousedown', (e) => {
+      if (!arrasto) return;
+      if (e.detail < 2) { e.preventDefault(); return; }
+      const id = arrasto.id;
+      arrasto = null;
+      nomeSelecionado = false;
+      try { raiz.releasePointerCapture(id); } catch { }
+    });
+    raiz.addEventListener('pointermove', (e) => {
+      if (!arrasto) return;
+      const p = noPalco(e);
+      if (!arrasto.mexeu && Math.abs(p.x - arrasto.x) + Math.abs(p.y - arrasto.y) <= 3) return;
+      arrasto.mexeu = true;
+      if (!alvo) requestAnimationFrame(rolar);
+      alvo = { l: arrasto.l - (p.x - arrasto.x), t: arrasto.t - (p.y - arrasto.y) };
+    });
+    // soltar sem ter arrastado é um clique: seleciona o nome inteiro (e põe o foco na folha, para o Ctrl + C) ou, em
+    // outro ponto, desfaz a seleção, como em qualquer página
+    raiz.addEventListener('pointerup', () => {
+      if (!arrasto) return;
+      const a = arrasto;
+      arrasto = null;
+      if (a.mexeu) return;
+      const s = doc.getSelection(), el = inteiro(a.el);
+      nomeSelecionado = !!el;
+      if (el) { s?.selectAllChildren(el); fr.focus(); } else s?.removeAllRanges();
+    });
+    const cancelar = () => { arrasto = null; };
+    raiz.addEventListener('pointercancel', cancelar);
+    raiz.addEventListener('lostpointercapture', cancelar);
+    doc.addEventListener('wheel', (e) => { const p = noPalco(e); rodar(e, p.x, p.y); }, { passive: false });
+  };
+  fr.addEventListener('load', ligarDoc, { once: true });
   // minimapa: clicar ou arrastar centraliza a vista no ponto apontado
   let noMini = false;
   const irPara = (e) => {
